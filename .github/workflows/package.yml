@@ -1,0 +1,41 @@
+name: Package 一起看
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Package Chrome extension
+        run: python3 scripts/package-chrome.py
+
+      - name: Build and verify Android APK
+        run: bash android/build.sh
+
+      - name: Upload Chrome ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/yiqikan-chrome.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: android/dist/yiqikan-android.apk
+          archive: false
+          if-no-files-found: error

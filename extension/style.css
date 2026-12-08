@@ -1,0 +1,115 @@
+:root {
+  color-scheme: dark;
+  --canvas: #141318;
+  --panel: #211f28;
+  --ink: #faf5ee;
+  --muted: #bab3c3;
+  --line: #45404d;
+  --active: #ffc88f;
+  --active-ink: #2b1a11;
+  --error: #ffaaa6;
+  --good: #a1e6bb;
+  font: calc(93.75% * var(--ui-scale, 1))/1.55 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+html[data-ui-scale="90"] { --ui-scale: .9; }
+html[data-ui-scale="115"] { --ui-scale: 1.15; }
+html[data-ui-scale="130"] { --ui-scale: 1.3; }
+html[data-ui-scale="150"] { --ui-scale: 1.5; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, p { margin: 0; }
+h1 { font-size: clamp(1.65rem, 4vw, 2.65rem); line-height: 1.18; text-wrap: balance; }
+button, input, select { font: inherit; }
+a { color: inherit; text-underline-offset: 4px; }
+a, button, summary { touch-action: manipulation; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, video:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 3px;
+}
+button, input, select {
+  min-height: max(44px, 2.75rem);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 8px 13px;
+}
+button { cursor: pointer; font-weight: 650; white-space: nowrap; transition: background-color .15s; }
+button:hover { background: var(--panel); }
+button:active { opacity: .83; }
+button:disabled { opacity: .62; cursor: default; }
+button.primary { background: var(--active); border-color: var(--active); color: var(--active-ink); }
+button.primary:hover { background: #ffdbb6; }
+button.danger { color: var(--error); }
+input, select { min-width: 0; width: 100%; }
+input::placeholder { color: #a29cac; }
+label { display: block; font-weight: 700; }
+.error { color: var(--error); }
+.muted { color: var(--muted); }
+
+/* Chrome sizes the toolbar popup from its content, so the width must not depend on the viewport. */
+.popup body { width: min(23.4667rem, 440px); }
+.popup-content { padding: clamp(12px, 1rem, 23px); }
+.popup :is(.row, .bar) { flex-wrap: wrap; }
+.popup .row input { flex: 1 1 13ch; }
+.popup .row button { white-space: normal; }
+.popup .host-panel .row button { flex: 1 1 8em; min-width: 0; width: auto; }
+.popup .brand, .popup .subtle { white-space: nowrap; }
+.bar, .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bar { min-height: 44px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 750; text-decoration: none; }
+.subtle { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: .9rem; }
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  background: var(--active);
+  border-radius: 7px;
+}
+.mark::after {
+  content: "";
+  width: 8px;
+  height: 10px;
+  background: var(--active-ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  margin-left: 2px;
+}
+.host-panel {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--panel);
+}
+.host-panel h1 { font-size: 1.65rem; }
+.host-panel .muted { margin: 8px 0 16px; }
+.host-panel .primary { width: 100%; }
+.join-form { margin-top: 16px; }
+.join-form label { margin-bottom: 6px; }
+.field input, .code, .room-label { font-variant-numeric: tabular-nums; }
+.field input, .code, .room-label { font-family: ui-monospace, monospace; }
+.field input { text-transform: uppercase; }
+.notice, .join-form .error { font-size: .88rem; margin-top: 10px; overflow-wrap: anywhere; }
+.notice:not(.error) { color: var(--muted); }
+.status { color: var(--active); font-size: .88rem; margin-bottom: 8px; }
+.status.live { color: var(--good); }
+.code { font-size: 1.28rem; letter-spacing: .07em; padding: 10px 0 14px; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

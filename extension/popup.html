@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" class="popup">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一起看</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <main class="popup-content">
+    <header class="bar">
+      <span class="brand"><span class="mark" aria-hidden="true"></span>一起看</span>
+      <a class="subtle" id="settings" href="options.html" target="_blank" rel="noopener">连接设置</a>
+    </header>
+    <section class="host-panel" id="idle">
+      <h1>共享当前标签页</h1>
+      <p class="muted">朋友凭房间号观看画面、听到声音。</p>
+      <button class="primary" id="create" disabled>创建房间</button>
+    </section>
+    <section class="host-panel" id="hosting" hidden>
+      <p class="status" id="host-status" role="status"></p>
+      <h1>你的房间</h1>
+      <p class="muted" id="host-detail"></p>
+      <div class="code" id="host-code"></div>
+      <div class="row">
+        <button class="primary" id="copy-code">复制房间号</button>
+        <button class="danger" id="stop">停止共享</button>
+      </div>
+    </section>
+    <form class="join-form" id="join" novalidate>
+      <label for="room-code">加入朋友的房间</label>
+      <div class="row field">
+        <input id="room-code" name="room" placeholder="ABCD-EFGH-JKMN" maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="join-error">
+        <button type="submit">加入</button>
+      </div>
+      <p class="error" id="join-error" role="alert" hidden></p>
+    </form>
+    <p class="notice" id="notice" role="status" hidden></p>
+  </main>
+</body>
+</html>

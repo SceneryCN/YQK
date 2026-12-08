@@ -1,0 +1,57 @@
+# 一起看
+
+桌面 Chrome 116+ 扩展。房主共享一个标签页的画面与该标签页播放的声音，朋友输入 12 位房间号观看。每个房间容纳一位房主和一位观众。关掉扩展弹窗后共享会继续，关闭共享标签页或点击「停止共享」即可结束。
+
+## 本机试用
+
+1. 在项目目录运行 `bun signaling/local.mjs`。本机信令默认监听 `127.0.0.1:18787`。
+2. 打开 Chrome 的 `chrome://extensions`，开启「开发者模式」，选择「加载已解压的扩展程序」，选择项目里的 `extension` 目录。
+3. 房主打开正在播放声音的普通网页，点击 Chrome 工具栏中的「一起看」，点击「创建房间」，复制房间号。
+4. 重新打开扩展，粘贴房间号加入。用同一台电脑的两个 Chrome 配置文件，也可以模拟房主和朋友分别安装。如果浏览器拦截有声自动播放，点击「播放画面与声音」。
+
+「连接设置」里的「测试服务」可以检查信令服务是否可达。若通过 `WATCH_PORT` 修改本机端口，请同步修改扩展里的房间服务地址。
+
+「界面缩放」提供 90% 到 150% 的档位，保存后应用到同一浏览器配置文件里的弹窗、设置页和播放室。安卓观看端可以独立保存缩放，并跟随系统字体大小。
+
+## 两台电脑远程使用
+
+本机服务只监听回环地址。异地使用时，将仓库里已经配置好的 Worker 部署到 Cloudflare Workers Free。
+
+```sh
+npx wrangler login
+npx wrangler deploy
+```
+
+将部署输出的 HTTPS 域名改成同域名的 WSS 地址，例如 `wss://yiqikan-rooms.<你的子域名>.workers.dev`。两台电脑安装扩展后，在「连接设置」填入同一个地址并保存。之后每次只需发送新房间号。
+
+WebSocket 服务只交换房间状态、WebRTC 会话描述和 ICE 候选信息。音视频经 WebRTC 加密传输，默认优先在设备之间直连，服务端没有录制或回看功能。房间号就是邀请凭据，请只发给要一起观看的人。
+
+## 安卓观看端
+
+安装 `android/dist/yiqikan-android.apk` 后，打开「连接设置」，填入与 Chrome 房主相同的 `wss://` 房间服务地址。保存后，输入房主发来的 12 位房间号。安卓端只提供观看入口，支持暂停、静音、全屏和离开房间。
+
+APK 适用于 Android 8.0 及以上版本，请使用更新的 Android System WebView。当前安装包使用本地调试签名，可直接侧载试用。需要重新构建时，安装 JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0，设置 `JAVA_HOME` 和 `ANDROID_HOME`，运行 `./android/build.sh`。构建时会将 Chrome 与安卓共用的播放室页面打入 APK。
+
+播放室的影院背景保存在 `extension/cinema-backdrop.jpg`，由内置 ImageGen 生成。
+
+> 3:2 landscape photorealistic backdrop plate for a private watch-room video player UI. View from the rear of a completely empty intimate art-house cinema, a single warm amber projector beam shines diagonally through dusty air, low dark plum velvet seat silhouettes along the bottom edge. Fine 35mm grain, controlled shadows and midnight plum blacks with apricot highlights. No visible movie screen or center subject; negative space dark enough for overlay. Tactile, architectural, restrained. Full bleed. No text, logos, people, UI, symbols, buttons, lettering or watermarks.
+
+## GitHub Actions 打包
+
+推送到 GitHub 后，「Package 一起看」工作流会构建 Chrome 和安卓安装包，也可以在 Actions 页面手动运行。打开该次运行，在 Artifacts 下载 `yiqikan-chrome.zip` 和 `yiqikan-android.apk`。
+
+本地可用 `python3 scripts/package-chrome.py` 生成 `dist/yiqikan-chrome.zip`。将 ZIP 解压后，在 Chrome 中加载包含 `manifest.json` 的文件夹。安卓使用 `bash android/build.sh` 生成 `android/dist/yiqikan-android.apk`。GitHub 构建的 APK 使用 runner 生成的调试签名。安卓覆盖安装要求构建使用相同的签名密钥。
+
+## 画质、音质与费用
+
+| 档位 | 视频采集上限 | 视频发送码率上限 | Opus 音频发送码率上限 |
+| --- | --- | ---: | ---: |
+| 高清（默认） | 1920 × 1080，60 fps | 8 Mb/s | 192 kb/s |
+| 省带宽 | 1280 × 720，30 fps | 3 Mb/s | 128 kb/s |
+
+- 扩展采集标签页原声，用 Opus 协商双声道，房主本地也继续播放。立体声效果取决于源内容是否有分离的左右声道。
+- 码率、分辨率和帧率上限是配置目标。实际表现取决于源画面、上传网络、延迟和浏览器编码器。高清档希望接近码率上限时，房主最好有约 10 Mb/s 或更多的稳定上传带宽。播放器显示实收分辨率、浏览器可用的帧率统计以及直连或中继路径。
+- P2P 直连使用双方已有网络，信令可以使用 [Workers Free 的 Durable Objects 免费额度](https://developers.cloudflare.com/durable-objects/platform/pricing/)。直连失败时，可在扩展设置填写可用的 TURN 地址及其临时用户名和密码，然后重新创建、加入房间。可用自建 coturn，也可用托管服务提供的临时凭据。请勿把运营商 API 密钥填入扩展。
+- 托管 TURN 会产生实际中继流量。按 Cloudflare Realtime 当前公开价格，TURN 与 SFU 共享每月前 1,000 GB 免费出站，超出后按 $0.05/GB 计费。套餐和网络可达性请以服务商为准。默认配置仅使用 STUN，无 TURN 账单。如果双方网络都无法直连，需要配置可用的 TURN。 [Cloudflare Realtime 价格](https://developers.cloudflare.com/realtime/sfu/platform/pricing/)
+- 受保护的媒体和浏览器限制可能让采集返回黑屏或静音。请先用普通网页验证。
+# YQK

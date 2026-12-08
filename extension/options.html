@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>连接设置 · 一起看</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="settings.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body class="settings-page">
+  <header class="settings-top">
+    <span class="brand"><span class="mark" aria-hidden="true"></span>一起看</span>
+    <a class="glass-action" href="watch.html">打开播放室 <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="settings-main">
+    <h1>连接设置</h1>
+    <form id="settings-form" novalidate>
+      <div class="settings-grid">
+        <div class="settings-column">
+          <section class="glass-surface setting-section" aria-labelledby="service-title">
+            <h2 id="service-title">房间服务</h2>
+            <label for="endpoint">服务地址</label>
+            <div class="setting-inline">
+              <input class="address-input" id="endpoint" name="endpoint" type="url" placeholder="wss://rooms.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="endpoint-help">
+              <button class="glass-action" id="check" type="button">测试服务</button>
+            </div>
+            <p class="setting-hint" id="endpoint-help">两位用户使用同一个地址。本机测试可用 <code>ws://127.0.0.1:18787</code>。</p>
+            <p class="setting-feedback" id="service-feedback" role="status" hidden></p>
+          </section>
+          <section class="glass-surface setting-section" aria-labelledby="quality-title">
+            <h2 id="quality-title">共享画质</h2>
+            <fieldset class="quality-choices">
+              <legend class="visually-hidden">下一次创建房间时使用的画质</legend>
+              <label class="quality-choice">
+                <input type="radio" name="profile" value="cinema" checked>
+                <span><strong>高清</strong><small>最高 1080p / 60 fps</small></span>
+              </label>
+              <label class="quality-choice">
+                <input type="radio" name="profile" value="balanced">
+                <span><strong>省带宽</strong><small>最高 720p / 30 fps</small></span>
+              </label>
+            </fieldset>
+            <p class="setting-hint">下次创建房间时生效，实际画质随连接状况调整。</p>
+          </section>
+        </div>
+        <div class="settings-column">
+          <section class="glass-surface setting-section" aria-labelledby="display-title">
+            <h2 id="display-title">显示</h2>
+            <label for="ui-scale">界面缩放</label>
+            <select id="ui-scale" name="ui-scale" aria-describedby="scale-help">
+              <option value="90">90%</option>
+              <option value="100" selected>100%（默认）</option>
+              <option value="115">115%</option>
+              <option value="130">130%</option>
+              <option value="150">150%</option>
+            </select>
+            <p class="setting-hint" id="scale-help">调整设置、弹窗和播放室的文字与控件大小。</p>
+          </section>
+          <details class="glass-surface setting-section relay-section" id="turn-details">
+            <summary><span>TURN 中继</span></summary>
+            <div class="relay-fields">
+              <p class="setting-hint" id="turn-help">直连失败时使用。多个地址可用空格分隔。</p>
+              <label for="turn-url">TURN 地址</label>
+              <input class="address-input" id="turn-url" name="turn-url" placeholder="turns:relay.example.net:5349" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="turn-help">
+              <label for="turn-user">临时用户名</label>
+              <input id="turn-user" name="turn-user" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <label for="turn-password">临时密码</label>
+              <input id="turn-password" name="turn-password" type="password" autocomplete="off">
+            </div>
+          </details>
+        </div>
+      </div>
+      <footer class="glass-surface settings-footer">
+        <p class="setting-feedback" id="feedback" role="status" hidden></p>
+        <button class="glass-action glass-primary" id="save" type="submit" disabled>保存设置</button>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

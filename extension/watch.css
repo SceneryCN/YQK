@@ -1,0 +1,202 @@
+.cinema {
+  --base: #100e15;
+  --glass: rgb(36 31 45 / .72);
+  --glass-edge: rgb(229 206 246 / .19);
+  --text: #fbf7fd;
+  --secondary: #c2b6cc;
+  --peach: #ffd0ad;
+  --error-text: #ffb6b0;
+  min-height: 100dvh;
+  color: var(--text);
+  background: radial-gradient(ellipse at 73% 4%, #272033 0%, transparent 54%), var(--base);
+  font-family: Inter, system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+
+.cinema :is(h1, h2, p) { margin: 0; }
+.cinema h1, .cinema h2 { letter-spacing: -.045em; }
+.cinema h1 { font-size: clamp(2.35rem, 5.5vw, 4.2rem); font-weight: 710; line-height: 1.1; }
+.cinema h2 { font-size: 1.48rem; line-height: 1.25; }
+.cinema-header, .cinema-main { width: min(100%, 1272px); margin-inline: auto; }
+.cinema-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 18px clamp(20px, 5vw, 52px);
+  border-bottom: 1px solid rgb(229 206 246 / .10);
+}
+.cinema-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 760; white-space: nowrap; }
+.cinema-brand .mark { width: 29px; height: 29px; border-radius: 10px; background: var(--peach); }
+.cinema-main { padding: clamp(22px, 4.1vw, 49px) clamp(20px, 5vw, 52px) 52px; }
+.cinema-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 20px; }
+.cinema .room-label { margin-top: 8px; color: var(--secondary); font-size: .94rem; letter-spacing: .08em; }
+.cinema .glass-button {
+  border-color: var(--glass-edge);
+  border-radius: 100px;
+  padding-inline: 16px;
+  background: var(--glass);
+  color: var(--text);
+  backdrop-filter: blur(16px);
+}
+.cinema button:hover { filter: brightness(1.12); }
+.cinema button:focus-visible, .cinema input:focus-visible { outline-color: var(--peach); }
+.cinema .leave-button { color: var(--error-text); }
+.cinema-layout { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(265px, 337px); align-items: center; }
+.cinema-layout.joined { display: block; }
+.screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 370px;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  overflow: hidden;
+  background: #09080c;
+  box-shadow: 0 20px 65px rgb(4 3 8 / .45);
+}
+.cinema-layout:not(.joined) .screen { margin-inline-end: -54px; }
+.screen::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(160deg, rgb(16 13 24 / .12), rgb(16 13 24 / .25) 50%, rgb(13 9 20 / .76)),
+    url("cinema-backdrop.jpg") center / cover, #282030;
+}
+.screen[data-mode="playing"]::before, .screen:has(video:not([hidden]))::before { display: none; }
+.cinema-main:has(.joined) { padding-top: 24px; }
+.cinema-main:has(.joined) h1 { font-size: clamp(1.9rem, 3.7vw, 2.65rem); }
+.cinema-main:has(.joined) .cinema-title { margin-bottom: 14px; }
+.cinema-layout.joined .screen { width: 100%; min-height: 210px; aspect-ratio: 16 / 9; max-height: max(210px, calc(100dvh - 210px)); }
+.screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #09080c; }
+.screen-message {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  max-width: min(90%, 24rem);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 21px;
+  color: var(--text);
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(1.15);
+  text-align: center;
+}
+.screen-symbol {
+  width: 36px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--peach);
+  border-radius: 6px;
+  background: rgb(255 208 173 / .13);
+}
+.screen-symbol::after { content: ""; width: 8px; height: 10px; margin-left: 2px; background: var(--peach); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.screen[data-mode="connecting"] .screen-symbol { animation: signal-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes signal-pulse { to { opacity: .4; } }
+.join-card {
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(140deg, rgb(255 240 254 / .08), transparent 45%), var(--glass);
+  backdrop-filter: blur(32px) saturate(1.22);
+  box-shadow: 0 24px 58px rgb(7 4 14 / .42), inset 0 1px rgb(250 227 255 / .12);
+  color: var(--text);
+}
+.join-card { z-index: 1; padding: clamp(20px, 3vw, 32px); border-radius: 24px; }
+.join-card h2 { margin-bottom: 24px; }
+.join-card label, .connection-dialog label { margin-bottom: 6px; color: var(--secondary); font-size: .9rem; }
+.cinema input {
+  min-height: 50px;
+  color: var(--text);
+  background: rgb(12 10 18 / .64);
+  border-color: var(--glass-edge);
+  border-radius: 12px;
+  font-size: max(16px, 1rem);
+}
+.cinema input::placeholder { color: #b1a4bd; }
+#room-code { text-transform: uppercase; font: 1.06rem ui-monospace, monospace; letter-spacing: .06em; }
+.cinema .watch-primary {
+  min-height: 48px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  background: var(--peach);
+  border-color: var(--peach);
+  color: #25171c;
+}
+.join-card .watch-primary { width: 100%; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cinema .field-error, .cinema .field-hint { margin-top: 8px; font-size: .88rem; overflow-wrap: anywhere; }
+.cinema .field-error { color: var(--error-text); }
+.cinema .field-hint { color: var(--secondary); }
+.player-bar {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 3px 7px;
+  color: var(--text);
+  background: rgb(25 21 32 / .82);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+}
+.player-actions { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.player-bar button { border-color: transparent; background: transparent; color: var(--text); padding-inline: 11px; }
+.player-bar button:hover, .player-bar button[aria-pressed="true"] { background: rgb(255 255 255 / .12); }
+.player-quality { min-width: 0; overflow-wrap: anywhere; color: var(--secondary); font-size: .82rem; font-variant-numeric: tabular-nums; text-align: center; }
+.cinema .screen:fullscreen { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+.screen:fullscreen .player-bar { max-height: 82%; overflow: auto; }
+.connection-dialog::backdrop { background: rgb(8 5 13 / .68); backdrop-filter: blur(6px); }
+.connection-dialog details { margin: 14px 0; }
+.connection-dialog summary { cursor: pointer; min-height: 44px; padding-block: 10px; }
+.connection-dialog details input { margin-bottom: 8px; }
+
+@media (max-width: 740px) {
+  .cinema-header { padding-block: 12px; }
+  .cinema .room-label { font-size: .86rem; letter-spacing: .035em; }
+  .cinema-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .cinema-layout:not(.joined) .screen { margin-inline-end: 0; min-height: 0; aspect-ratio: 16 / 10; }
+  .screen { border-radius: 20px; }
+  .screen-message { padding: 12px 16px; gap: 9px; }
+  .join-card { width: auto; margin: -12px 10px 0; border-radius: 20px; }
+  .join-card h2 { margin-bottom: 18px; }
+  .player-quality { order: 2; flex-basis: 100%; padding-bottom: 4px; }
+  dialog.connection-dialog { margin: auto auto .65rem; }
+}
+
+@media (max-width: 740px) and (orientation: portrait) {
+  .cinema-layout.joined .screen:not(:fullscreen):has(video:not([hidden])) {
+    display: block;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .screen:not(:fullscreen) video { position: static; display: block; height: auto; aspect-ratio: 16 / 9; }
+  .screen:not(:fullscreen) video:not([hidden]) + .screen-message {
+    position: absolute;
+    inset: 12px 12px auto;
+    width: fit-content;
+    margin-inline: auto;
+  }
+  .screen:not(:fullscreen) .player-bar { position: static; margin: 3px 8px 8px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .cinema-header { padding-block: 4px; }
+  .cinema-main { padding-block: 12px 20px; }
+  .cinema h1 { font-size: 2rem; }
+  .cinema-title { margin-bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen[data-mode="connecting"] .screen-symbol { animation: none; }
+}
