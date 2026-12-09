@@ -59,8 +59,25 @@
             <p class="setting-hint" id="scale-help">调整设置、弹窗和播放室的文字与控件大小。</p>
           </section>
           <details class="glass-surface setting-section relay-section" id="turn-details">
-            <summary><span>TURN 中继</span></summary>
+            <summary><span>STUN / TURN</span></summary>
             <div class="relay-fields">
+              <div class="stun-picker" id="stun-picker">
+                <label for="stun-select">STUN 节点</label>
+                <div class="stun-controls">
+                  <select id="stun-select" aria-describedby="stun-help">
+                    <option value="">默认节点</option>
+                    <option value="custom">自定义地址</option>
+                  </select>
+                  <button class="glass-action" type="button">测试全部</button>
+                </div>
+                <p class="setting-hint" id="stun-help">毫秒数为本机获取 STUN 映射的耗时。</p>
+                <p class="setting-feedback stun-feedback" role="status" hidden></p>
+                <div class="stun-custom" hidden>
+                  <label for="stun-url">自定义 STUN 地址</label>
+                  <input class="address-input" id="stun-url" placeholder="stun:stun.example.com:3478" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="stun-custom-help">
+                  <p class="setting-hint" id="stun-custom-help">多个地址用空格分隔。</p>
+                </div>
+              </div>
               <p class="setting-hint" id="turn-help">直连失败时使用。多个地址可用空格分隔。</p>
               <label for="turn-url">TURN 地址</label>
               <input class="address-input" id="turn-url" name="turn-url" placeholder="turns:relay.example.net:5349" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="turn-help">

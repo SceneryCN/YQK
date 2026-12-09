@@ -73,4 +73,16 @@ APK 适用于 Android 8.0 及以上版本，请使用更新的 Android System We
 - P2P 直连使用双方已有网络，信令可以使用 [Workers Free 的 Durable Objects 免费额度](https://developers.cloudflare.com/durable-objects/platform/pricing/)。直连失败时，可在扩展设置填写可用的 TURN 地址及其临时用户名和密码，然后重新创建、加入房间。可用自建 coturn，也可用托管服务提供的临时凭据。请勿把运营商 API 密钥填入扩展。
 - 托管 TURN 会产生实际中继流量。按 Cloudflare Realtime 当前公开价格，TURN 与 SFU 共享每月前 1,000 GB 免费出站，超出后按 $0.05/GB 计费。套餐和网络可达性请以服务商为准。默认配置仅使用 STUN，无 TURN 账单。如果双方网络都无法直连，需要配置可用的 TURN。 [Cloudflare Realtime 价格](https://developers.cloudflare.com/realtime/sfu/platform/pricing/)
 - 受保护的媒体和浏览器限制可能让采集返回黑屏或静音。请先用普通网页验证。
+
+## STUN 节点测试
+
+Chrome 和安卓的「连接设置 → STUN / TURN」提供节点下拉菜单和「测试全部」按钮。列表来自 [Active_WebRTC_STUN_Servers](https://github.com/ppijbb/Active_WebRTC_STUN_Servers)。本次对去重后的 403 个端点逐个测试，保留了 178 个无需凭据、能返回 STUN Binding 成功响应且 Chrome 能收集到公网映射候选的地址。
+
+点击「测试全部」后，应用从当前设备探测列表和当前配置中的额外地址，显示连通率与节点耗时。有响应的节点在测试结束后按耗时排序。耗时包括从开始 ICE 收集到收到 STUN 候选，随设备和网络变化。旧的自定义地址仍可通过「自定义地址」保存。
+
+## 测试 P2P 和 IPv6
+
+Chrome 和安卓的 WebRTC 会自动交换和检查 ICE 候选。IPv4 打洞与 IPv6 直连使用同一套协商。默认 STUN 有 Cloudflare 和 Google 两个入口，可以在「连接设置 → STUN / TURN」替换成目标网络可达的 STUN 地址。
+
+测试纯直连时，两端先清空 TURN 并保存，保持相同的房间服务地址，然后重新建房和入房。先在同一 Wi‑Fi 测试，再用手机移动数据跨网试一次。播放室在双方通道地址可见时会显示「设备直连 · IPv4」或「设备直连 · IPv6」，使用中继时会显示「TURN 中继」。浏览器隐藏候选地址时，只显示「设备直连」。有 IPv6 地址的设备仍需要两端的 IPv6 路由和防火墙允许媒体通行。
 # YQK

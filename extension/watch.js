@@ -1,3 +1,4 @@
+import { bindStunPicker } from './stun-picker.js'
 import { applyUiScale, uiScale } from './appearance.js'
 import { hasNativeDns } from './native-socket.js'
 import { bindServiceCheck } from './service-check.js'
@@ -5,15 +6,19 @@ import {
   formatCode, getSettings, normalizeCode, openSignaling, parseEndpoint, PROFILES,
   readSettings, ROOM_PATTERN, storeSettings, TRANSPORT_ERROR, validateTurn,
 } from './common.js'
-import { createPeer } from './rtc.js'
+import { createPeer, icePathLabel } from './rtc.js'
 
 const byId = id => document.getElementById(id)
 const video = byId('video')
+const cinema = byId('cinema-main')
 const layout = byId('layout')
 const screen = byId('screen')
 const message = byId('stage-message')
 const controls = byId('player-bar')
 const quality = byId('quality')
+const qualityVideo = byId('quality-video')
+const qualityAudio = byId('quality-audio')
+const qualityPath = byId('quality-path')
 const retry = byId('retry')
 const play = byId('play')
 const leave = byId('leave')
@@ -25,6 +30,7 @@ const scale = byId('viewer-ui-scale')
 const secureDns = byId('viewer-secure-dns')
 byId('viewer-dns-setting').hidden = !hasNativeDns
 const settingsError = byId('settings-error')
+const stunPicker = bindStunPicker(byId('viewer-stun-picker'), dialog)
 const turn = {
   url: byId('viewer-turn-url'),
   user: byId('viewer-turn-user'),
@@ -56,6 +62,9 @@ function closeSession() {
   clearInterval(old?.stats)
   video.srcObject = null
   video.hidden = quality.hidden = controls.hidden = true
+  cinema.style.removeProperty('--video-ratio')
+  video.style.removeProperty('object-view-box')
+  setVolumePanel(false)
   leave.hidden = true
   if (document.fullscreenElement === screen) document.exitFullscreen().catch(() => {})
 }
@@ -159,16 +168,15 @@ async function startPlayback(current) {
 async function renderStats(current) {
   const reports = await current.peer.connection.getStats().catch(() => new Map())
   if (session !== current || !video.videoWidth) return
-  const entries = [...reports.values()]
-  const media = entries.find(report => report.type === 'inbound-rtp' && report.kind === 'video')
-  const transport = entries.find(report => report.type === 'transport' && report.selectedCandidatePairId)
-  const pair = transport && reports.get(transport.selectedCandidatePairId)
-  const relayed = pair && [pair.localCandidateId, pair.remoteCandidateId]
-    .some(id => reports.get(id)?.candidateType === 'relay')
-  const path = pair ? (relayed ? 'TURN 中继' : '设备直连') : ''
+  trimVideoBorders(current)
+  const media = [...reports.values()].find(report => report.type === 'inbound-rtp' && report.kind === 'video')
+  const path = icePathLabel(reports, media)
   const audio = current.stream.getAudioTracks().length ? '标签页音频' : '无音频轨'
   const fps = media?.framesPerSecond ? Math.round(media.framesPerSecond) + ' fps' : ''
-  quality.textContent = [video.videoWidth + ' × ' + video.videoHeight, fps, audio, path].filter(Boolean).join(' · ')
+  qualityVideo.textContent = [video.videoWidth + ' × ' + video.videoHeight, fps].filter(Boolean).join(' · ')
+  qualityAudio.textContent = audio
+  qualityPath.textContent = path
+  qualityPath.hidden = !path
   quality.hidden = false
 }
 
@@ -186,10 +194,11 @@ async function openSettings() {
     endpoint.value = settings.endpoint
     scale.value = uiScale(settings.uiScale)
     secureDns.checked = Boolean(settings.secureDns)
+    stunPicker.load(settings.stunUrl)
     turn.url.value = settings.turnUrl
     turn.user.value = settings.turnUser
     turn.password.value = settings.turnPassword
-    byId('viewer-turn').open = Boolean(settings.turnUrl)
+    byId('viewer-turn').open = Boolean(settings.stunUrl || settings.turnUrl)
   } catch (error) {
     showSettingsError(error.message)
   }
@@ -228,6 +237,7 @@ byId('viewer-settings').addEventListener('submit', async event => {
     await storeSettings({
       endpoint: address,
       uiScale: size,
+      stunUrl: stunPicker.value(),
       ...validateTurn(turn.url.value, turn.user.value, turn.password.value),
     })
     applyUiScale(size)
@@ -274,22 +284,99 @@ leave.addEventListener('click', () => {
   input.focus()
 })
 
-const toggle = byId('toggle-play')
-toggle.addEventListener('click', () => {
-  if (!session) return
-  if (video.paused) startPlayback(session)
-  else video.pause()
-})
-for (const event of ['play', 'pause']) {
-  video.addEventListener(event, () => { toggle.textContent = video.paused ? '播放' : '暂停' })
+function fitVideo() {
+  const { videoWidth, videoHeight } = video
+  if (!video.srcObject || !videoWidth || !videoHeight) return
+  const { horizontal = 0, vertical = 0 } = session?.crop ?? {}
+  const ratio = videoWidth * (1 - 2 * horizontal) / (videoHeight * (1 - 2 * vertical))
+  cinema.style.setProperty('--video-ratio', ratio)
+  video.style.objectViewBox = horizontal || vertical
+    ? 'inset(' + (vertical * 100) + '% ' + (horizontal * 100) + '%)'
+    : 'none'
 }
 
-const sound = byId('toggle-sound')
-sound.addEventListener('click', () => {
-  video.muted = !video.muted
-  sound.setAttribute('aria-pressed', String(video.muted))
-  sound.textContent = video.muted ? '取消静音' : '静音'
+const sampleSize = 128
+const sampleCanvas = document.createElement('canvas')
+sampleCanvas.width = sampleCanvas.height = sampleSize
+const sampleContext = CSS.supports('object-view-box', 'inset(1%)')
+  ? sampleCanvas.getContext('2d', { willReadFrequently: true })
+  : null
+
+function trimVideoBorders(current) {
+  if (!sampleContext || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
+  let pixels
+  try {
+    sampleContext.drawImage(video, 0, 0, sampleSize, sampleSize)
+    pixels = sampleContext.getImageData(0, 0, sampleSize, sampleSize).data
+  } catch {
+    return
+  }
+  function darkLine(index, horizontal) {
+    let brightPixels = 0
+    // Ignore the corners so perpendicular borders do not mask the picture.
+    for (let cross = 24; cross < sampleSize - 24; cross++) {
+      const offset = 4 * (horizontal ? index * sampleSize + cross : cross * sampleSize + index)
+      if (Math.max(pixels[offset], pixels[offset + 1], pixels[offset + 2]) > 20) brightPixels++
+    }
+    return brightPixels <= 2
+  }
+  function symmetricBorder(horizontal) {
+    const limit = Math.floor(sampleSize / 5)
+    let first = 0
+    let last = 0
+    while (first <= limit && darkLine(first, horizontal)) first++
+    while (last <= limit && darkLine(sampleSize - 1 - last, horizontal)) last++
+    if (first > limit || last > limit) return null
+    if (Math.abs(first - last) > 2) return 0
+    return Math.round((first + last) / 2) / sampleSize
+  }
+  const horizontal = symmetricBorder(false)
+  const vertical = symmetricBorder(true)
+  if (horizontal === null || vertical === null) return
+  const previous = current.sample
+  current.sample = { horizontal, vertical }
+  // Agree on two consecutive frames before resizing the player.
+  if (previous?.horizontal !== horizontal || previous?.vertical !== vertical) return
+  if (current.crop?.horizontal === horizontal && current.crop?.vertical === vertical) return
+  current.crop = current.sample
+  fitVideo()
+}
+
+video.addEventListener('loadedmetadata', fitVideo)
+video.addEventListener('resize', fitVideo)
+
+const volume = byId('volume')
+const volumeToggle = byId('volume-toggle')
+const volumePanel = byId('volume-panel')
+const volumeValue = byId('volume-value')
+function setVolumePanel(open, returnFocus = false) {
+  volumeToggle.setAttribute('aria-expanded', String(open))
+  volumePanel.hidden = !open
+  if (open) volume.focus({ preventScroll: true })
+  else if (returnFocus) volumeToggle.focus({ preventScroll: true })
+}
+
+volumeToggle.addEventListener('click', () => setVolumePanel(volumePanel.hidden))
+document.addEventListener('pointerdown', event => {
+  if (!volumePanel.hidden && !volumeToggle.parentElement.contains(event.target)) setVolumePanel(false)
 })
+document.addEventListener('focusin', event => {
+  if (!volumePanel.hidden && !volumeToggle.parentElement.contains(event.target)) setVolumePanel(false)
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !volumePanel.hidden) {
+    event.preventDefault()
+    setVolumePanel(false, true)
+  }
+})
+function updateVolume() {
+  video.volume = volume.valueAsNumber / 100
+  const percent = volume.value + '%'
+  volume.setAttribute('aria-valuetext', percent)
+  volumeValue.textContent = percent
+}
+volume.addEventListener('input', updateVolume)
+updateVolume()
 
 const fullscreen = byId('fullscreen')
 fullscreen.hidden = !document.fullscreenEnabled
@@ -302,7 +389,8 @@ fullscreen.addEventListener('click', async () => {
   }
 })
 document.addEventListener('fullscreenchange', () => {
-  fullscreen.textContent = document.fullscreenElement ? '退出全屏' : '全屏'
+  setVolumePanel(false)
+  byId('fullscreen-label').textContent = document.fullscreenElement === screen ? '退出全屏' : '全屏'
 })
 
 window.addEventListener('pagehide', closeSession)

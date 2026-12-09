@@ -23,7 +23,7 @@ WORK=$(mktemp -d "$BUILD/build.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/assets/viewer" "$WORK/classes"
 
-for asset in watch.html watch.css settings.css watch.js appearance.js common.js rtc.js service-check.js native-socket.js style.css cinema-backdrop.jpg; do
+for asset in watch.html watch.css settings.css watch.js appearance.js common.js rtc.js service-check.js native-socket.js stun-picker.js stun-presets.js style.css cinema-backdrop.jpg; do
   cp "../extension/$asset" "$WORK/assets/viewer/"
 done
 cp THIRD_PARTY_NOTICES.txt "$WORK/assets/"

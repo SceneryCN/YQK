@@ -4,6 +4,10 @@ export const DEFAULT_ENDPOINT = 'ws://127.0.0.1:18787'
 export const ROOM_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/
 export const CLEANUP_TIMEOUT = 25_000
 export const TRANSPORT_ERROR = '音视频连接超时。请重试，或在连接设置中配置 TURN 中继。'
+export const DEFAULT_STUN_URLS = [
+  'stun:stun.cloudflare.com:3478',
+  'stun:stun.l.google.com:19302',
+]
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
 export const PROFILES = {
@@ -48,6 +52,7 @@ export async function readSettings() {
     profile: 'cinema',
     uiScale: 100,
     secureDns: false,
+    stunUrl: '',
     turnUrl: '',
     turnUser: '',
     turnPassword: '',
@@ -65,6 +70,19 @@ export async function getSettings() {
   const settings = await readSettings()
   if (!settings.endpoint) throw new Error('请先填写房间服务地址。')
   return { ...settings, endpoint: parseEndpoint(settings.endpoint) }
+}
+
+export function validateStun(input) {
+  const urls = [...new Set(input.trim().split(/\s+/).filter(Boolean))]
+  if (!urls.length) return ''
+  try {
+    if (!urls.every(url => /^stuns?:[^/?#\s]+$/i.test(url))) throw new Error()
+    const probe = new RTCPeerConnection({ iceServers: [{ urls }] })
+    probe.close()
+  } catch {
+    throw new Error('请输入有效的 STUN 地址，多个地址用空格分隔。')
+  }
+  return urls.join(' ')
 }
 
 export function validateTurn(url, user, password) {
@@ -85,7 +103,8 @@ export function validateTurn(url, user, password) {
 }
 
 export function iceServers(settings) {
-  const servers = [{ urls: 'stun:stun.l.google.com:19302' }]
+  const urls = settings.stunUrl ? settings.stunUrl.split(/\s+/) : DEFAULT_STUN_URLS
+  const servers = [{ urls }]
   if (settings.turnUrl) {
     servers.push({
       urls: settings.turnUrl.split(/\s+/),

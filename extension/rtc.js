@@ -132,3 +132,24 @@ function setFmtp(sdp, payload, options) {
     return 'a=fmtp:' + payload + ' ' + [...kept, ...options].join(';')
   })
 }
+
+function candidateIpFamily(candidate) {
+  const address = candidate?.address
+  if (!address) return ''
+  if (/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(address) ||
+      /^(?:(?:0+:){5}|::)ffff:/i.test(address)) return 'IPv4'
+  if (address.includes(':')) return 'IPv6'
+  return ''
+}
+
+export function icePathLabel(reports, media) {
+  const transport = reports.get(media?.transportId) ??
+    [...reports.values()].find(report => report.type === 'transport' && report.selectedCandidatePairId)
+  const pair = reports.get(transport?.selectedCandidatePairId)
+  if (!pair) return ''
+  const candidates = [reports.get(pair.localCandidateId), reports.get(pair.remoteCandidateId)]
+  if (candidates.some(candidate => candidate?.candidateType === 'relay')) return 'TURN 中继'
+  if (!candidates.every(candidate => ['host', 'srflx', 'prflx'].includes(candidate?.candidateType))) return ''
+  const [local, remote] = candidates.map(candidateIpFamily)
+  return local && local === remote ? '设备直连 · ' + local : '设备直连'
+}

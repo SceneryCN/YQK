@@ -205,3 +205,8 @@ dialog.connection-dialog {
     linear-gradient(#ffcdb4, #ffcdb4) center / 100% 1.27rem no-repeat;
 }
 .dns-choice span { min-width: 0; }
+
+.stun-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .55rem; }
+.stun-controls select { min-width: 0; text-overflow: ellipsis; }
+.stun-controls .glass-action { max-width: 8em; }
+.stun-custom { margin-block-start: .6rem; }

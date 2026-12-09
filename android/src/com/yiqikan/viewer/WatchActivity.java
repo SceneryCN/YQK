@@ -1,6 +1,7 @@
 package com.yiqikan.viewer;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -30,6 +31,7 @@ public final class WatchActivity extends Activity {
     private RoomDnsSockets roomDns;
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private int orientationBeforeFullscreen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,9 +88,11 @@ public final class WatchActivity extends Activity {
                 }
                 fullscreenView = view;
                 fullscreenCallback = callback;
+                orientationBeforeFullscreen = getRequestedOrientation();
                 player.setVisibility(View.INVISIBLE);
                 root.addView(view, new FrameLayout.LayoutParams(-1, -1));
                 setFullscreenBars(true);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
 
             @Override
@@ -109,7 +113,7 @@ public final class WatchActivity extends Activity {
         return switch (path) {
             case WATCH_PATH -> "text/html";
             case "/viewer/style.css", "/viewer/watch.css", "/viewer/settings.css" -> "text/css";
-            case "/viewer/watch.js", "/viewer/appearance.js", "/viewer/common.js", "/viewer/rtc.js", "/viewer/service-check.js", "/viewer/native-socket.js" -> "text/javascript";
+            case "/viewer/watch.js", "/viewer/appearance.js", "/viewer/common.js", "/viewer/rtc.js", "/viewer/service-check.js", "/viewer/native-socket.js", "/viewer/stun-picker.js", "/viewer/stun-presets.js" -> "text/javascript";
             case "/viewer/cinema-backdrop.jpg" -> "image/jpeg";
             default -> null;
         };
@@ -144,6 +148,7 @@ public final class WatchActivity extends Activity {
         fullscreenView = null;
         player.setVisibility(View.VISIBLE);
         setFullscreenBars(false);
+        if (!isFinishing() && !isDestroyed()) setRequestedOrientation(orientationBeforeFullscreen);
         WebChromeClient.CustomViewCallback callback = fullscreenCallback;
         fullscreenCallback = null;
         callback.onCustomViewHidden();
