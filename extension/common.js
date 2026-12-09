@@ -1,3 +1,5 @@
+import { hasNativeDns, roomSocket } from './native-socket.js'
+
 export const DEFAULT_ENDPOINT = 'ws://127.0.0.1:18787'
 export const ROOM_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/
 export const CLEANUP_TIMEOUT = 25_000
@@ -45,6 +47,7 @@ export async function readSettings() {
     endpoint: browserStorage ? DEFAULT_ENDPOINT : '',
     profile: 'cinema',
     uiScale: 100,
+    secureDns: false,
     turnUrl: '',
     turnUser: '',
     turnPassword: '',
@@ -100,30 +103,39 @@ const ROOM_ERRORS = {
   'host-left': '房主已停止共享。',
 }
 
-export function openSignaling({ endpoint, code, role, onMessage, onClose }) {
-  const socket = new WebSocket(endpoint + '/rooms/' + code + '/' + role)
+export function openSignaling({ endpoint, code, role, onMessage, onClose, secureDns = false }) {
+  const socket = roomSocket(endpoint + '/rooms/' + code + '/' + role, secureDns)
   let accepted = false
   let closing = false
   let timeout
   const ready = new Promise((resolve, reject) => {
-    function rejectHandshake(message) {
+    function rejectHandshake(message, code) {
       clearTimeout(timeout)
-      reject(new Error(message))
+      reject(Object.assign(new Error(message), { code }))
     }
 
     timeout = setTimeout(() => {
-      rejectHandshake('房间服务响应超时，请检查连接设置。')
+      rejectHandshake('房间服务响应超时，请检查连接设置。', 'timeout')
       close()
     }, 8_000)
 
     socket.addEventListener('message', event => {
-      const message = JSON.parse(event.data)
+      let message
+      try {
+        message = JSON.parse(event.data)
+      } catch {}
+      if (typeof message?.type !== 'string') {
+        if (accepted) return
+        rejectHandshake('房间服务返回了无效响应。', 'protocol')
+        close()
+        return
+      }
       if (message.type === 'ready' && !accepted) {
         accepted = true
         clearTimeout(timeout)
         resolve()
       } else if (message.type === 'error' && !accepted) {
-        rejectHandshake(ROOM_ERRORS[message.code] ?? '房间服务返回错误。')
+        rejectHandshake(ROOM_ERRORS[message.code] ?? '房间服务返回错误。', message.code)
         close()
       } else if (accepted && !closing) {
         onMessage(message)
@@ -132,7 +144,10 @@ export function openSignaling({ endpoint, code, role, onMessage, onClose }) {
 
     socket.addEventListener('close', () => {
       if (!accepted) {
-        rejectHandshake('无法连接房间服务，请检查服务是否已启动和地址是否正确。')
+        const message = secureDns && hasNativeDns
+          ? '使用加密 DNS 时无法连接房间服务。请检查地址，或关闭加密 DNS 再试。'
+          : '房间服务的 WebSocket 未连接。请检查服务地址，或换一个网络再试。'
+        rejectHandshake(message, 'unreachable')
       } else if (!closing) {
         onClose()
       }

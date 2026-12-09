@@ -9,7 +9,7 @@
 3. 房主打开正在播放声音的普通网页，点击 Chrome 工具栏中的「一起看」，点击「创建房间」，复制房间号。
 4. 重新打开扩展，粘贴房间号加入。用同一台电脑的两个 Chrome 配置文件，也可以模拟房主和朋友分别安装。如果浏览器拦截有声自动播放，点击「播放画面与声音」。
 
-「连接设置」里的「测试服务」可以检查信令服务是否可达。若通过 `WATCH_PORT` 修改本机端口，请同步修改扩展里的房间服务地址。
+Chrome 扩展和安卓的「连接设置 → 测试服务」会从当前设备尝试连接实际房间 WebSocket。若通过 `WATCH_PORT` 修改本机端口，请同步修改扩展里的房间服务地址。
 
 「界面缩放」提供 90% 到 150% 的档位，保存后应用到同一浏览器配置文件里的弹窗、设置页和播放室。安卓观看端可以独立保存缩放，并跟随系统字体大小。
 
@@ -26,11 +26,30 @@ npx wrangler deploy
 
 WebSocket 服务只交换房间状态、WebRTC 会话描述和 ICE 候选信息。音视频经 WebRTC 加密传输，默认优先在设备之间直连，服务端没有录制或回看功能。房间号就是邀请凭据，请只发给要一起观看的人。
 
+### 中国大陆网络连接排查
+
+- 如果「测试服务」失败，请从遇到问题的手机或电脑上分别用 Wi‑Fi 和移动网络测试。可以先为同一个 Worker 绑定[自定义域名](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)，再从目标网络验证。原来的 `workers.dev` 地址和新域名只要指向同一个 Worker 实例，就能访问同一批房间。Cloudflare 的[中国网络需要单独订阅企业服务](https://developers.cloudflare.com/china-network/get-started/)，绑定域名本身不会启用这项服务。
+- 如果 Worker 在目标网络仍不可达，可以在目标用户能稳定访问的服务器上运行现有信令 `bun signaling/local.mjs`。设置域名指向该服务器，用 Caddy 提供有效证书并转发 WebSocket。将下面的域名替换成实际域名，并开放 Caddy 所用的 80 和 443 端口。若选择中国大陆境内服务器，部署前请向接入服务商确认适用的备案要求。 [Caddy HTTPS](https://caddyserver.com/docs/automatic-https) · [工信部备案指南](https://hunca.miit.gov.cn/bsfw/bszn/art/2024/art_7ef0d8bd3b0d433ba4b9b277f883f74d.html)
+
+  ```caddyfile
+  rooms.example.com {
+      reverse_proxy 127.0.0.1:18787
+  }
+  ```
+
+  切换到自托管服务时，两端都填同一个 `wss://rooms.example.com`，再建新房间。独立部署的信令服务各自管理自己的房间。
+
+- 如果测试服务通过，但能进房后一直收不到音视频，排查直连和 TURN。Cloudflare Realtime TURN 的大陆流量会接入境外节点，可以用受影响的网络对照测试其他可达的 TURN 服务。 [Cloudflare TURN FAQ](https://developers.cloudflare.com/realtime/turn/faq/)
+
+## 加密 DNS
+
+安卓可在「连接设置」开启「加密 DNS」。开关会自动保存，下一次测试服务或加入房间时会使用选中的方式。开启时仅房间信令通过 Cloudflare 的加密 DNS 解析，关闭时使用原有连接。音视频仍使用 WebRTC。Chrome 扩展可从「打开 Chrome 安全 DNS」直达浏览器设置，并在设定后用「测试服务」验证。
+
 ## 安卓观看端
 
 安装 `android/dist/yiqikan-android.apk` 后，打开「连接设置」，填入与 Chrome 房主相同的 `wss://` 房间服务地址。保存后，输入房主发来的 12 位房间号。安卓端只提供观看入口，支持暂停、静音、全屏和离开房间。
 
-APK 适用于 Android 8.0 及以上版本，请使用更新的 Android System WebView。当前安装包使用本地调试签名，可直接侧载试用。需要重新构建时，安装 JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0，设置 `JAVA_HOME` 和 `ANDROID_HOME`，运行 `./android/build.sh`。构建时会将 Chrome 与安卓共用的播放室页面打入 APK。
+APK 适用于 Android 8.0 及以上版本，请使用更新的 Android System WebView。当前安装包使用本地调试签名，可直接侧载试用。需要重新构建时，安装 JDK 17、Android SDK Platform 35 和 Build Tools 36.0.0，设置 `JAVA_HOME` 和 `ANDROID_HOME`，运行 `./android/build.sh`。构建时会将 Chrome 与安卓共用的播放室页面打入 APK。
 
 播放室的影院背景保存在 `extension/cinema-backdrop.jpg`，由内置 ImageGen 生成。
 

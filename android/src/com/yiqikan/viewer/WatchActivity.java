@@ -27,6 +27,7 @@ public final class WatchActivity extends Activity {
     private static final String WATCH_PATH = "/viewer/watch.html";
     private FrameLayout root;
     private WebView player;
+    private RoomDnsSockets roomDns;
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
 
@@ -96,6 +97,8 @@ public final class WatchActivity extends Activity {
             }
         });
 
+        roomDns = new RoomDnsSockets(player);
+        player.addJavascriptInterface(roomDns, "yiqikanRoomDns");
         root.addView(player, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         player.loadUrl(ORIGIN + WATCH_PATH);
@@ -106,7 +109,7 @@ public final class WatchActivity extends Activity {
         return switch (path) {
             case WATCH_PATH -> "text/html";
             case "/viewer/style.css", "/viewer/watch.css", "/viewer/settings.css" -> "text/css";
-            case "/viewer/watch.js", "/viewer/appearance.js", "/viewer/common.js", "/viewer/rtc.js" -> "text/javascript";
+            case "/viewer/watch.js", "/viewer/appearance.js", "/viewer/common.js", "/viewer/rtc.js", "/viewer/service-check.js", "/viewer/native-socket.js" -> "text/javascript";
             case "/viewer/cinema-backdrop.jpg" -> "image/jpeg";
             default -> null;
         };
@@ -178,6 +181,8 @@ public final class WatchActivity extends Activity {
     @Override
     protected void onDestroy() {
         exitFullscreen();
+        roomDns.destroy();
+        player.removeJavascriptInterface("yiqikanRoomDns");
         ((ViewGroup) player.getParent()).removeView(player);
         player.destroy();
         super.onDestroy();

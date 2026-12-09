@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100e15">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: ws://localhost:* ws://127.0.0.1:*; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: ws://localhost:* ws://127.0.0.1:*; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'">
   <title>播放室 · 一起看</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="watch.css">
@@ -58,7 +58,19 @@
         <button class="glass-action" id="close-settings" type="button">关闭</button>
       </div>
       <label for="viewer-endpoint">房间服务地址</label>
-      <input id="viewer-endpoint" name="endpoint" type="url" inputmode="url" placeholder="wss://rooms.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="endpoint-hint" autofocus>
+      <div class="setting-inline">
+        <input id="viewer-endpoint" name="endpoint" type="url" inputmode="url" placeholder="wss://rooms.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="endpoint-hint" autofocus>
+        <button id="viewer-check" class="glass-action" type="button">测试服务</button>
+      </div>
+      <button class="glass-action dns-shortcut" id="viewer-secure-dns-settings" type="button" hidden>打开 Chrome 安全 DNS ↗</button>
+      <div class="setting-display dns-setting" id="viewer-dns-setting" hidden>
+        <label class="dns-choice">
+          <span>加密 DNS</span>
+          <input id="viewer-secure-dns" type="checkbox" role="switch" aria-describedby="viewer-dns-help">
+        </label>
+        <p class="setting-hint" id="viewer-dns-help">下次连接房间时使用 Cloudflare 解析，仅影响本 App 信令。</p>
+      </div>
+      <p id="viewer-service-feedback" class="setting-feedback" role="status" hidden></p>
       <p class="setting-hint" id="endpoint-hint">填写与房主相同的服务地址。</p>
       <div class="setting-display">
         <label for="viewer-ui-scale">界面缩放</label>

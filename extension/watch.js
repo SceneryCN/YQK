@@ -1,4 +1,6 @@
 import { applyUiScale, uiScale } from './appearance.js'
+import { hasNativeDns } from './native-socket.js'
+import { bindServiceCheck } from './service-check.js'
 import {
   formatCode, getSettings, normalizeCode, openSignaling, parseEndpoint, PROFILES,
   readSettings, ROOM_PATTERN, storeSettings, TRANSPORT_ERROR, validateTurn,
@@ -20,6 +22,8 @@ const input = byId('room-code')
 const dialog = byId('connection-dialog')
 const endpoint = byId('viewer-endpoint')
 const scale = byId('viewer-ui-scale')
+const secureDns = byId('viewer-secure-dns')
+byId('viewer-dns-setting').hidden = !hasNativeDns
 const settingsError = byId('settings-error')
 const turn = {
   url: byId('viewer-turn-url'),
@@ -84,7 +88,7 @@ async function start() {
     if (session !== current) return
     let queue = Promise.resolve()
     current.signal = openSignaling({
-      endpoint: settings.endpoint, code, role: 'viewer',
+      endpoint: settings.endpoint, code, role: 'viewer', secureDns: settings.secureDns,
       onMessage(signal) {
         queue = queue.then(() => handleSignal(current, settings, signal)).catch(() => {
           fail(current, TRANSPORT_ERROR)
@@ -181,6 +185,7 @@ async function openSettings() {
     if (!dialog.open) return
     endpoint.value = settings.endpoint
     scale.value = uiScale(settings.uiScale)
+    secureDns.checked = Boolean(settings.secureDns)
     turn.url.value = settings.turnUrl
     turn.user.value = settings.turnUser
     turn.password.value = settings.turnPassword
@@ -189,6 +194,20 @@ async function openSettings() {
     showSettingsError(error.message)
   }
 }
+
+bindServiceCheck({
+  input: endpoint, button: byId('viewer-check'), result: byId('viewer-service-feedback'), dialog,
+  dnsSwitch: hasNativeDns ? secureDns : undefined, dnsShortcut: byId('viewer-secure-dns-settings'),
+})
+
+secureDns.addEventListener('change', async () => {
+  try {
+    await storeSettings({ secureDns: secureDns.checked })
+  } catch (error) {
+    secureDns.checked = !secureDns.checked
+    showSettingsError(error.message)
+  }
+})
 
 byId('open-settings').addEventListener('click', openSettings)
 byId('close-settings').addEventListener('click', () => dialog.close())

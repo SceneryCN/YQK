@@ -1,4 +1,5 @@
 import { applyUiScale, uiScale } from './appearance.js'
+import { bindServiceCheck } from './service-check.js'
 import { parseEndpoint, readSettings, storeSettings, validateTurn } from './common.js'
 
 const byId = id => document.getElementById(id)
@@ -10,9 +11,7 @@ const turnDetails = byId('turn-details')
 const turnUrl = byId('turn-url')
 const turnUser = byId('turn-user')
 const turnPassword = byId('turn-password')
-const check = byId('check')
 const save = byId('save')
-let activeCheck
 
 function feedback(id, message = '', tone = '') {
   const result = byId(id)
@@ -40,34 +39,10 @@ form.addEventListener('submit', async event => {
   }
 })
 
-endpoint.addEventListener('input', () => {
-  activeCheck?.abort()
-  feedback('service-feedback')
-})
 form.addEventListener('input', () => feedback('feedback'))
-
-check.addEventListener('click', async () => {
-  const controller = new AbortController()
-  activeCheck = controller
-  check.disabled = true
-  const timeout = setTimeout(() => controller.abort('timeout'), 5_000)
-  feedback('service-feedback', '正在测试房间服务…')
-  try {
-    const address = parseEndpoint(endpoint.value)
-    const response = await fetch(address.replace(/^ws/, 'http') + '/health', {
-      signal: controller.signal,
-    })
-    if (!response.ok || (await response.text()).trim() !== 'OK') throw new Error()
-    feedback('service-feedback', '房间服务可达。', 'success')
-  } catch (error) {
-    if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
-      feedback('service-feedback', error?.message?.startsWith('请') ? error.message : '无法访问房间服务，请检查地址和服务状态。', 'error')
-    }
-  } finally {
-    clearTimeout(timeout)
-    activeCheck = undefined
-    check.disabled = false
-  }
+bindServiceCheck({
+  input: endpoint, button: byId('check'), result: byId('service-feedback'),
+  dnsShortcut: byId('open-secure-dns'),
 })
 
 try {
